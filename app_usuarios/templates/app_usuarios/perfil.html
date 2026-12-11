@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mi perfil{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 fw-bold mb-0">Mi cuenta y mascotas</h1>
+  <a class="btn btn-principal btn-sm" href="{% url 'nueva_mascota' %}">+ Registrar mascota</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted mb-3">Datos personales</h2>
+        <p class="mb-2"><strong>Nombre:</strong> {{ user.get_full_name|default:user.username }}</p>
+        <p class="mb-2"><strong>Usuario:</strong> {{ user.username }}</p>
+        <p class="mb-2"><strong>Correo:</strong> {{ user.email }}</p>
+        <p class="mb-2"><strong>Telefono:</strong> {{ perfil.telefono|default:"Sin registrar" }}</p>
+        <p class="mb-2"><strong>Direccion:</strong> {{ perfil.direccion|default:"Sin registrar" }}</p>
+        <p class="mb-0"><strong>Barrio:</strong> {{ perfil.barrio|default:"Sin registrar" }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted mb-3">Mis mascotas registradas</h2>
+        {% if mascotas %}
+        <div class="list-group list-group-flush">
+          {% for m in mascotas %}
+          <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <div>
+              <span class="fw-semibold">{{ m.nombre }}</span>
+              <span class="badge etiqueta-cat ms-2">{{ m.get_especie_display }}</span>
+              {% if m.raza %}<small class="text-muted d-block">Raza: {{ m.raza }}</small>{% endif %}
+            </div>
+            <span class="text-muted small">{{ m.edad_anios }} anio(s)</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Todavia no tienes mascotas registradas en tu perfil</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
