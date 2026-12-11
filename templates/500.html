@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Error interno{% endblock %}
+
+{% block contenido %}
+<div class="card border-0 shadow-sm rounded-3 p-5 text-center my-4">
+  <span class="display-3 fw-bold text-danger">500</span>
+  <h1 class="h4 fw-bold mt-2">Ocurrio un problema inesperado en el servidor</h1>
+  <p class="text-muted mb-4">Intenta nuevamente en unos instantes o regresa a la pagina principal</p>
+  <div>
+    <a class="btn btn-principal" href="{% url 'inicio' %}">Ir al inicio</a>
+  </div>
+</div>
+{% endblock %}
