@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Pagina no encontrada{% endblock %}
+
+{% block contenido %}
+<div class="card border-0 shadow-sm rounded-3 p-5 text-center my-4">
+  <span class="display-3 fw-bold texto-precio">404</span>
+  <h1 class="h4 fw-bold mt-2">No encontramos la pagina que buscas</h1>
+  <p class="text-muted mb-4">Es posible que el enlace haya cambiado o que la direccion tenga un error</p>
+  <div>
+    <a class="btn btn-principal" href="{% url 'inicio' %}">Volver al inicio</a>
+  </div>
+</div>
+{% endblock %}
