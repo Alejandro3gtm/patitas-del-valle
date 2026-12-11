@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mis pedidos{% endblock %}
+
+{% block contenido %}
+<h1 class="h4 fw-bold mb-3">Historial de pedidos</h1>
+
+{% if pedidos %}
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Pedido</th>
+          <th>Fecha</th>
+          <th>Metodo</th>
+          <th>Estado</th>
+          <th>Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ped in pedidos %}
+        <tr>
+          <td class="fw-semibold">#{{ ped.id }}</td>
+          <td>{{ ped.creado_en|date:"d/m/Y H:i" }}</td>
+          <td>{{ ped.get_metodo_pago_display }}</td>
+          <td><span class="badge bg-secondary">{{ ped.get_estado_display }}</span></td>
+          <td class="texto-precio">${{ ped.total|floatformat:0 }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-dark" href="{% url 'detalle_pedido' ped.id %}">Ver detalle</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light border">Todavia no has realizado ningun pedido</div>
+{% endif %}
+{% endblock %}
