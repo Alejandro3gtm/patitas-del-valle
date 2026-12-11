@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Crear cuenta{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">Registrate en Patitas del Valle</h1>
+        <p class="text-muted small mb-3">Crea tu cuenta para hacer pedidos y agendar servicios para tus mascotas</p>
+
+        {% include 'incluidos/errores.html' %}
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="first_name">Nombre</label>
+              <input class="form-control" type="text" id="first_name" name="first_name" value="{{ datos.first_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="last_name">Apellido</label>
+              <input class="form-control" type="text" id="last_name" name="last_name" value="{{ datos.last_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="username">Usuario</label>
+              <input class="form-control" type="text" id="username" name="username" value="{{ datos.username }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="email">Correo electronico</label>
+              <input class="form-control" type="email" id="email" name="email" value="{{ datos.email }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="telefono">Telefono celular</label>
+              <input class="form-control" type="text" id="telefono" name="telefono" value="{{ datos.telefono }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="barrio">Barrio en Cali</label>
+              <input class="form-control" type="text" id="barrio" name="barrio" value="{{ datos.barrio }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="direccion">Direccion de entrega</label>
+              <input class="form-control" type="text" id="direccion" name="direccion" value="{{ datos.direccion }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="password">Contrasena</label>
+              <input class="form-control" type="password" id="password" name="password" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="password2">Confirmar contrasena</label>
+              <input class="form-control" type="password" id="password2" name="password2" required>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-3 mt-4">
+            <button class="btn btn-principal px-4" type="submit">Registrarme</button>
+            <a class="text-decoration-none" href="{% url 'login' %}">Ya tengo una cuenta</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
