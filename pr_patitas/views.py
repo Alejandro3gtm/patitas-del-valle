@@ -1,4 +1,4 @@
-# vista inicial del sitio con productos y servicios destacados
+# vista inicial y manejadores de error del sitio
 
 from django.shortcuts import render
 from app_catalogo.models import Producto, Servicio
@@ -10,3 +10,11 @@ def inicio(request):
         "servicios": Servicio.objects.filter(activo=True)[:3],
     }
     return render(request, "inicio.html", contexto)
+
+
+def pagina_no_encontrada(request, exception):
+    return render(request, "404.html", status=404)
+
+
+def error_servidor(request):
+    return render(request, "500.html", status=500)
