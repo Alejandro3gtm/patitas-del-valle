@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Carrito de compras{% endblock %}
+
+{% block contenido %}
+<h1 class="h4 fw-bold mb-3">Tu carrito de compras</h1>
+
+{% if items %}
+<div class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Producto</th>
+          <th>Precio unitario</th>
+          <th style="width: 210px;">Cantidad</th>
+          <th>Subtotal</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>
+            <a class="fw-semibold text-decoration-none text-dark" href="{% url 'detalle_producto' item.producto.id %}">
+              {{ item.producto.nombre }}
+            </a>
+          </td>
+          <td>${{ item.producto.precio|floatformat:0 }}</td>
+          <td>
+            <form class="d-flex gap-1" method="post" action="{% url 'actualizar_carrito' item.producto.id %}">
+              {% csrf_token %}
+              <input class="form-control form-control-sm" type="number" name="cantidad" value="{{ item.cantidad }}" min="0">
+              <button class="btn btn-sm btn-outline-dark" type="submit">Actualizar</button>
+            </form>
+          </td>
+          <td class="fw-semibold">${{ item.subtotal|floatformat:0 }}</td>
+          <td class="text-end">
+            <form method="post" action="{% url 'quitar_del_carrito' item.producto.id %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="table-light">
+        <tr>
+          <th colspan="3" class="text-end">Total a pagar</th>
+          <th class="texto-precio fs-5">${{ total|floatformat:0 }}</th>
+          <th></th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div class="d-flex gap-2">
+    {# boton-confirmar #}
+    <a class="btn btn-outline-secondary" href="{% url 'lista_productos' %}">Seguir comprando</a>
+  </div>
+  <form method="post" action="{% url 'vaciar_carrito' %}">
+    {% csrf_token %}
+    <button class="btn btn-sm btn-outline-danger" type="submit">Vaciar todo el carrito</button>
+  </form>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm rounded-3 p-4 text-center">
+  <p class="text-muted mb-3">Aun no tienes productos en tu carrito</p>
+  <div>
+    <a class="btn btn-principal" href="{% url 'lista_productos' %}">Ir al catalogo</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
