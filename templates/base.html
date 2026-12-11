@@ -22,7 +22,10 @@
           <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Inicio</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'lista_productos' %}">Productos</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'lista_servicios' %}">Servicios</a></li>
-          {# nav-usuario #}
+          {% if user.is_authenticated %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'mis_pedidos' %}">Mis pedidos</a></li>
+          {# nav-citas #}
+          {% endif %}
           {% if perms.app_catalogo.change_producto %}
           <li class="nav-item"><a class="nav-link text-warning" href="{% url 'admin:index' %}">Panel admin</a></li>
           <li class="nav-item"><a class="nav-link text-warning" href="{% url 'inicializar' %}">Cargar datos</a></li>
