@@ -1,11 +1,16 @@
-# vistas del carrito de compras
+# vistas del carrito y procesamiento de pedidos
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from app_catalogo.models import Producto
+from app_usuarios.models import Perfil
 from . import carrito
+from .models import DetallePedido, Pedido
 
 
 def ver_carrito(request):
@@ -57,3 +62,84 @@ def vaciar_carrito(request):
     carrito.limpiar_carrito(request)
     messages.info(request, "El carrito quedo vacio")
     return redirect("ver_carrito")
+
+
+@login_required
+def confirmar_pedido(request):
+    items, total = carrito.construir_resumen(request)
+    if not items:
+        messages.warning(request, "Tu carrito esta vacio")
+        return redirect("lista_productos")
+
+    perfil_usuario, _ = Perfil.objects.get_or_create(usuario=request.user)
+    direccion = perfil_usuario.direccion
+    metodo_pago = "CONTRAENTREGA"
+    notas = ""
+    errores = []
+
+    if request.method == "POST":
+        direccion = request.POST.get("direccion_entrega", "").strip()
+        metodo_pago = request.POST.get("metodo_pago", "CONTRAENTREGA")
+        notas = request.POST.get("notas", "").strip()
+
+        if not direccion:
+            errores.append("Debes ingresar una direccion de entrega")
+        if metodo_pago not in dict(Pedido.OPCIONES_PAGO):
+            errores.append("Selecciona un metodo de pago valido")
+
+        if not errores:
+            with transaction.atomic():
+                carro_actual = carrito.obtener_carrito(request)
+                ids = [int(k) for k in carro_actual]
+                productos_bloqueados = list(Producto.objects.select_for_update().filter(id__in=ids))
+
+                faltantes = [
+                    p.nombre for p in productos_bloqueados if carro_actual[str(p.id)] > p.stock
+                ]
+                if faltantes:
+                    errores.append("Ya no hay inventario suficiente para: " + ", ".join(faltantes))
+                else:
+                    nuevo_pedido = Pedido.objects.create(
+                        cliente=request.user,
+                        direccion_entrega=direccion,
+                        metodo_pago=metodo_pago,
+                        notas=notas,
+                        total=total,
+                    )
+                    for prod in productos_bloqueados:
+                        cant = carro_actual[str(prod.id)]
+                        DetallePedido.objects.create(
+                            pedido=nuevo_pedido,
+                            producto=prod,
+                            nombre_producto=prod.nombre,
+                            precio_unitario=prod.precio,
+                            cantidad=cant,
+                        )
+                        Producto.objects.filter(id=prod.id).update(stock=F("stock") - cant)
+
+                    carrito.limpiar_carrito(request)
+                    messages.success(request, f"Pedido #{nuevo_pedido.id} registrado correctamente")
+                    return redirect("detalle_pedido", id=nuevo_pedido.id)
+
+    contexto = {
+        "items": items,
+        "total": total,
+        "direccion": direccion,
+        "metodo_pago": metodo_pago,
+        "notas": notas,
+        "errores": errores,
+        "metodos": Pedido.OPCIONES_PAGO,
+    }
+    return render(request, "app_pedidos/confirmar.html", contexto)
+
+
+@login_required
+def mis_pedidos(request):
+    pedidos = Pedido.objects.filter(cliente=request.user)
+    return render(request, "app_pedidos/mis_pedidos.html", {"pedidos": pedidos})
+
+
+@login_required
+def detalle_pedido(request, id):
+    pedido = get_object_or_404(Pedido, id=id, cliente=request.user)
+    return render(request, "app_pedidos/pedido_detalle.html", {"pedido": pedido})
