@@ -3,13 +3,65 @@
 {% block titulo %}Inicio{% endblock %}
 
 {% block contenido %}
-<section class="hero-tienda mb-4">
+<section class="hero-tienda mb-5">
   <div class="row align-items-center">
     <div class="col-lg-8">
       <span class="badge bg-light text-dark mb-2">Cali - Valle del Cauca</span>
       <h1 class="display-6 fw-bold">Todo para el cuidado y bienestar de tu mascota</h1>
-      <p class="mb-0 text-light">Alimentos, accesorios y agenda en linea para peluqueria, veterinaria y paseos</p>
+      <p class="mb-4 text-light">Alimentos, accesorios y agenda en linea para peluqueria, veterinaria y paseos</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-principal btn-lg" href="{% url 'lista_productos' %}">Explorar productos</a>
+        <a class="btn btn-outline-light btn-lg" href="{% url 'lista_servicios' %}">Ver servicios</a>
+      </div>
     </div>
   </div>
 </section>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 fw-bold mb-0">Productos destacados</h2>
+  <a class="small text-decoration-none" href="{% url 'lista_productos' %}">Ver todo el catalogo →</a>
+</div>
+
+<div class="row g-3 mb-5">
+  {% for item in destacados %}
+  <div class="col-sm-6 col-lg-3">
+    <div class="tarjeta-item h-100 d-flex flex-column">
+      {% if item.imagen %}
+      <img class="foto-catalogo" src="{{ item.imagen.url }}" alt="{{ item.nombre }}">
+      {% else %}
+      <div class="placeholder-foto">🐾</div>
+      {% endif %}
+      <div class="p-3 flex-grow-1">
+        <h3 class="h6 fw-bold mb-1">{{ item.nombre }}</h3>
+        <p class="texto-precio mb-0">${{ item.precio|floatformat:0 }}</p>
+      </div>
+      <div class="px-3 pb-3">
+        <a class="btn btn-sm btn-outline-dark w-100" href="{% url 'detalle_producto' item.id %}">Ver detalle</a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Aun no hay productos disponibles</p>
+  {% endfor %}
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 fw-bold mb-0">Servicios disponibles</h2>
+  <a class="small text-decoration-none" href="{% url 'lista_servicios' %}">Todos los servicios →</a>
+</div>
+
+<div class="row g-3">
+  {% for srv in servicios %}
+  <div class="col-md-4">
+    <div class="tarjeta-item h-100 p-3">
+      <span class="badge etiqueta-cat mb-2">{{ srv.get_tipo_display }}</span>
+      <h3 class="h6 fw-bold mb-1">{{ srv.nombre }}</h3>
+      <p class="text-muted small mb-2">{{ srv.descripcion }}</p>
+      <p class="texto-precio mb-0">${{ srv.precio|floatformat:0 }}</p>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">Aun no hay servicios registrados</p>
+  {% endfor %}
+</div>
 {% endblock %}
