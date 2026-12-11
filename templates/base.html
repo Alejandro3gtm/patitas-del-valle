@@ -27,7 +27,7 @@
           {# nav-carrito #}
           {% if user.is_authenticated %}
           <li class="nav-item">
-            <a class="nav-link fw-semibold text-white" href="{% url 'inicio' %}">Hola, {{ user.first_name|default:user.username }}</a>
+            <a class="nav-link fw-semibold text-white" href="{% url 'perfil' %}">Hola, {{ user.first_name|default:user.username }}</a>
           </li>
           <li class="nav-item">
             <form method="post" action="{% url 'logout' %}">
