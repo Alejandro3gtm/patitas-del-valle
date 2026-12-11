@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mis citas{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 fw-bold mb-0">Mis citas programadas</h1>
+  <a class="btn btn-principal btn-sm" href="{% url 'agendar_cita' %}">+ Nueva cita</a>
+</div>
+
+{% if citas %}
+<div class="card border-0 shadow-sm rounded-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Fecha y hora</th>
+          <th>Mascota</th>
+          <th>Servicio</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in citas %}
+        <tr>
+          <td class="fw-semibold">{{ c.fecha_hora|date:"d/m/Y H:i" }}</td>
+          <td>{{ c.mascota.nombre }}</td>
+          <td>{{ c.servicio.nombre }}</td>
+          <td><span class="badge bg-secondary">{{ c.get_estado_display }}</span></td>
+          <td class="text-end">
+            {% if c.estado == 'SOLICITADA' or c.estado == 'CONFIRMADA' %}
+            <form method="post" action="{% url 'cancelar_cita' c.id %}">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Cancelar</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light border">Aun no tienes citas registradas</div>
+{% endif %}
+{% endblock %}
