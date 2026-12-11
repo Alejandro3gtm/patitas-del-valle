@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Confirmar pedido{% endblock %}
+
+{% block contenido %}
+<h1 class="h4 fw-bold mb-3">Finalizar compra</h1>
+
+{% include 'incluidos/errores.html' %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body p-4">
+        <h2 class="h6 text-uppercase text-muted mb-3">Datos de entrega y pago</h2>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="direccion_entrega">Direccion de entrega</label>
+            <input class="form-control" type="text" id="direccion_entrega" name="direccion_entrega" value="{{ direccion }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="metodo_pago">Metodo de pago</label>
+            <select class="form-select" id="metodo_pago" name="metodo_pago">
+              {% for clave, texto in metodos %}
+              <option value="{{ clave }}" {% if metodo_pago == clave %}selected{% endif %}>{{ texto }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="notas">Indicaciones adicionales (opcional)</label>
+            <input class="form-control" type="text" id="notas" name="notas" value="{{ notas }}" placeholder="Ej: porteria, apartamento o referencia">
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-principal" type="submit">Confirmar pedido</button>
+            <a class="btn btn-outline-secondary" href="{% url 'ver_carrito' %}">Volver al carrito</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body p-4">
+        <h2 class="h6 text-uppercase text-muted mb-3">Resumen de productos</h2>
+        <ul class="list-group list-group-flush mb-3">
+          {% for item in items %}
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span>{{ item.cantidad }} x {{ item.producto.nombre }}</span>
+            <span class="fw-semibold">${{ item.subtotal|floatformat:0 }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="d-flex justify-content-between border-top pt-3">
+          <strong>Total a pagar</strong>
+          <strong class="texto-precio fs-5">${{ total|floatformat:0 }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
