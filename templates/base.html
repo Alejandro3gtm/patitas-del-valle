@@ -30,7 +30,12 @@
         </ul>
 
         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-          {# nav-carrito #}
+          <li class="nav-item">
+            <a class="nav-link d-flex align-items-center gap-1" href="{% url 'ver_carrito' %}">
+              <span>Carrito</span>
+              <span class="badge rounded-pill bg-warning text-dark">{{ carrito_cantidad }}</span>
+            </a>
+          </li>
           {% if user.is_authenticated %}
           <li class="nav-item">
             <a class="nav-link fw-semibold text-white" href="{% url 'perfil' %}">Hola, {{ user.first_name|default:user.username }}</a>
