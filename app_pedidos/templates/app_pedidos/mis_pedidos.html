@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Mis pedidos{% endblock %}
+
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Mis pedidos</h1>
+    <p class="text-muted small mb-0">Historial de compras realizadas en Patitas del Valle</p>
+  </div>
+  <a class="btn btn-principal" href="{% url 'catalogo' %}">Seguir comprando</a>
+</div>
+
+{% if pedidos %}
+<div class="d-flex flex-column gap-3">
+  {% for pedido in pedidos %}
+  <div class="card p-4">
+    <div class="card-body p-0">
+      <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3 gap-2">
+        <div>
+          <span class="etiqueta-cat me-2">Pedido #{{ pedido.id }}</span>
+          <small class="text-muted">{{ pedido.fecha_creacion|date:"d/m/Y H:i" }}</small>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge bg-secondary-subtle text-dark rounded-pill px-3 py-2">
+            {{ pedido.get_estado_display }}
+          </span>
+          <strong class="fs-5" style="color: var(--verde-bosque);">${{ pedido.total }}</strong>
+          <a class="btn btn-sm btn-outline-secondary rounded-3" href="{% url 'pedido_detalle' pedido.id %}">Ver detalle</a>
+        </div>
+      </div>
+
+      <p class="small text-muted mb-3">
+        <strong>Entrega en:</strong> {{ pedido.direccion_entrega }}{% if pedido.barrio %} ({{ pedido.barrio }}){% endif %}
+        · <strong>Tel:</strong> {{ pedido.telefono_contacto }}
+      </p>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr class="text-muted small">
+              <th>Producto</th>
+              <th class="text-center">Cantidad</th>
+              <th class="text-end">Precio unitario</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in pedido.items.all %}
+            <tr>
+              <td>{{ item.producto.nombre }}</td>
+              <td class="text-center">{{ item.cantidad }}</td>
+              <td class="text-end">${{ item.precio_unitario }}</td>
+              <td class="text-end fw-semibold">${{ item.subtotal }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card p-5 text-center">
+  <div class="card-body">
+    <h2 class="h5 fw-bold mb-2">Aun no tienes pedidos registrados</h2>
+    <p class="text-muted small mb-4">Explora nuestro catalogo de alimentos, higiene y accesorios para tu mascota.</p>
+    <a class="btn btn-principal" href="{% url 'catalogo' %}">Ir a la tienda</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
