@@ -51,8 +51,17 @@
         <span class="small text-danger fw-semibold">Agotado</span>
         {% endif %}
       </div>
-      <div class="px-3 pb-3">
-        <a class="btn btn-sm btn-outline-dark w-100" href="{% url 'detalle_producto' item.id %}">Ver producto</a>
+      <div class="px-3 pb-3 d-flex gap-2">
+        <a class="btn btn-sm btn-outline-dark flex-grow-1" href="{% url 'detalle_producto' item.id %}">Ver producto</a>
+        {% if item.stock > 0 %}
+        <form method="post" action="{% url 'agregar_al_carrito' item.id %}" class="m-0">
+          {% csrf_token %}
+          <input type="hidden" name="cantidad" value="1">
+          <button class="btn btn-sm btn-principal px-3" type="submit" title="Agregar al carrito">
+            <i class="bi bi-bag-plus"></i>
+          </button>
+        </form>
+        {% endif %}
       </div>
     </div>
   </div>
