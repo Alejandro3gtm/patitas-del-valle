@@ -1,12 +1,15 @@
-# configuracion del administrador para citas
+# configuracion del panel administrativo para citas agendadas
 
 from django.contrib import admin
+
 from .models import Cita
 
 
-@admin.register(Cita)
 class CitaAdmin(admin.ModelAdmin):
-    list_display = ("id", "fecha_hora", "servicio", "mascota", "cliente", "estado")
-    list_filter = ("estado", "servicio", "fecha_hora")
-    search_fields = ("cliente__username", "mascota__nombre")
+    list_display = ("servicio", "mascota", "cliente", "fecha_hora", "estado")
+    list_filter = ("estado", "servicio__tipo")
+    search_fields = ("mascota__nombre", "cliente__username")
     list_editable = ("estado",)
+
+
+admin.site.register(Cita, CitaAdmin)
