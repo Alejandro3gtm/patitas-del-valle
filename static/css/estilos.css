@@ -1,0 +1,219 @@
+/* paleta y estilos principales de patitas del valle */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --verde-bosque: #1b4332;
+  --verde-medio: #2d6a4f;
+  --verde-suave: #e9f2ed;
+  --terracota: #d96b43;
+  --terracota-hover: #bf5832;
+  --crema-fondo: #faf8f5;
+  --blanco-tarjeta: #ffffff;
+  --texto-oscuro: #1f2924;
+  --texto-gris: #5c6b63;
+  --borde-suave: #e6e2da;
+}
+
+body {
+  background-color: var(--crema-fondo);
+  color: var(--texto-oscuro);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2, h3, .logo-marca, .titulo-editorial {
+  font-family: 'Fraunces', Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+/* barra de navegacion */
+.barra-superior {
+  background: linear-gradient(135deg, var(--verde-bosque) 0%, #143326 100%);
+  box-shadow: 0 4px 20px rgba(27, 67, 50, 0.14);
+}
+
+.logo-marca {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #ffffff !important;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.barra-superior .nav-link {
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 500;
+  font-size: 0.95rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  transition: all 0.2s ease;
+}
+
+.barra-superior .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* botones principales */
+.btn-principal {
+  background-color: var(--terracota);
+  border-color: var(--terracota);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.55rem 1.25rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(217, 107, 67, 0.25);
+}
+
+.btn-principal:hover, .btn-principal:focus {
+  background-color: var(--terracota-hover);
+  border-color: var(--terracota-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(217, 107, 67, 0.34);
+}
+
+.btn-outline-dark {
+  border-radius: 12px;
+  font-weight: 600;
+  border-color: var(--verde-bosque);
+  color: var(--verde-bosque);
+}
+
+.btn-outline-dark:hover {
+  background-color: var(--verde-bosque);
+  border-color: var(--verde-bosque);
+  color: #ffffff;
+}
+
+/* banner hero de la portada */
+.hero-tienda {
+  background: radial-gradient(circle at top right, #2d6a4f 0%, var(--verde-bosque) 70%);
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 3rem 2.5rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 18px 36px rgba(27, 67, 50, 0.18);
+}
+
+.hero-tienda::after {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: rgba(217, 107, 67, 0.18);
+  right: -60px;
+  bottom: -90px;
+  pointer-events: none;
+}
+
+.insignia-hero {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #f4e8c1;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.tarjeta-hero-info {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 1.5rem;
+}
+
+/* tarjetas de productos y servicios */
+.tarjeta-item {
+  background-color: var(--blanco-tarjeta);
+  border: 1px solid var(--borde-suave);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+  box-shadow: 0 4px 14px rgba(31, 41, 36, 0.04);
+}
+
+.tarjeta-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 28px rgba(27, 67, 50, 0.11);
+  border-color: #cfc8ba;
+}
+
+.foto-catalogo {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholder-foto {
+  width: 100%;
+  height: 210px;
+  background: linear-gradient(135deg, #f3efe6 0%, #e6dfd1 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
+  color: var(--verde-medio);
+}
+
+.etiqueta-cat {
+  background-color: var(--verde-suave);
+  color: var(--verde-bosque);
+  font-weight: 700;
+  font-size: 0.74rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.texto-precio {
+  color: var(--verde-bosque);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+/* tarjetas generales y formularios */
+.card {
+  border: 1px solid var(--borde-suave) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 6px 20px rgba(31, 41, 36, 0.04) !important;
+}
+
+.form-control, .form-select {
+  border-radius: 12px;
+  border-color: #d8d3c8;
+  padding: 0.6rem 0.9rem;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--verde-medio);
+  box-shadow: 0 0 0 0.2rem rgba(45, 106, 79, 0.16);
+}
+
+/* tablas */
+.table thead th {
+  background-color: #f4f1ea;
+  color: var(--texto-oscuro);
+  font-weight: 700;
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+/* pie de pagina */
+.pie-sitio {
+  background-color: #162921;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.9rem;
+}
