@@ -1,0 +1,9 @@
+﻿Direccion;Que se comprueba;Codigo esperado;Codigo obtenido;Segundos;Estado
+/;Pagina de inicio;200;200;1.94;PASO
+/catalogo/;Catalogo de productos;200;200;0.8;PASO
+/catalogo/servicios/;Lista de servicios;200;200;0.73;PASO
+/usuarios/login/;Formulario de ingreso;200;200;0.48;PASO
+/admin/login/;Ingreso al panel de administracion;200;200;0.47;PASO
+/static/css/estilos.css;Archivo de diseno (estaticos con WhiteNoise);200;200;0.49;PASO
+/mis-pedidos/;Pedidos sin sesion: debe enviar al ingreso (redireccion);302;404;0.69;FALLO
+/esta-ruta-no-existe/;Pagina 404 propia;404;404;0.61;PASO
