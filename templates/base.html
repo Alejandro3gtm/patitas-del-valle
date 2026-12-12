@@ -4,72 +4,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Inicio{% endblock %} | Patitas del Valle</title>
+  <title>{% block titulo %}Inicio{% endblock %} · Patitas del Valle</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="{% static 'css/estilos.css' %}" rel="stylesheet">
+  <link href="{% static 'css/estilos.css' %}?v=2" rel="stylesheet">
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-  <nav class="navbar navbar-expand-lg navbar-dark barra-superior py-3">
-    <div class="container">
-      <a class="navbar-brand logo-marca" href="{% url 'inicio' %}">
-        <i class="bi bi-heart-pulse-fill text-warning"></i>
-        <span>Patitas del Valle</span>
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuSitio">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+  <!-- Barra superior de anuncio -->
+  <div class="cinta-superior text-center py-1 px-3">
+    <span><i class="bi bi-truck me-1"></i>Envios el mismo dia en Cali · Atencion veterinaria y peluqueria con cita previa</span>
+  </div>
 
-      <div class="collapse navbar-collapse" id="menuSitio">
-        <ul class="navbar-nav me-auto gap-lg-1 ms-lg-3">
-          <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Inicio</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'lista_productos' %}">Productos</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'lista_servicios' %}">Servicios</a></li>
-          {% if user.is_authenticated %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_pedidos' %}">Mis pedidos</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_citas' %}">Mis citas</a></li>
-          {% endif %}
-          {% if perms.app_catalogo.change_producto %}
-          <li class="nav-item"><a class="nav-link text-warning" href="{% url 'admin:index' %}"><i class="bi bi-sliders me-1"></i>Admin</a></li>
-          <li class="nav-item"><a class="nav-link text-warning" href="{% url 'inicializar' %}"><i class="bi bi-database-add me-1"></i>Cargar datos</a></li>
-          {% endif %}
-        </ul>
+  <!-- Navegacion flotante moderna -->
+  <header class="sticky-top pt-2 px-2 px-md-3 z-3">
+    <nav class="navbar navbar-expand-lg barra-flotante container">
+      <div class="container-fluid px-2 px-md-3">
+        <a class="navbar-brand logo-marca" href="{% url 'inicio' %}">
+          <span class="icono-marca"><i class="bi bi-heart-pulse-fill"></i></span>
+          <span>Patitas <span class="marca-acento">del Valle</span></span>
+        </a>
 
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
-          <li class="nav-item">
-            <a class="nav-link d-flex align-items-center gap-2" href="{% url 'ver_carrito' %}">
-              <i class="bi bi-bag-heart"></i>
-              <span>Carrito</span>
-              <span class="badge rounded-pill bg-warning text-dark">{{ carrito_cantidad }}</span>
+        <div class="d-flex align-items-center gap-2 order-lg-3">
+          <a class="btn-carrito-nav" href="{% url 'ver_carrito' %}" title="Ver carrito">
+            <i class="bi bi-bag-heart-fill"></i>
+            <span class="d-none d-sm-inline">Carrito</span>
+            <span class="contador-carrito">{{ carrito_cantidad }}</span>
+          </a>
+
+          <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#menuSitio">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+        </div>
+
+        <div class="collapse navbar-collapse order-lg-2" id="menuSitio">
+          {% with url_actual=request.resolver_match.url_name %}
+          <ul class="navbar-nav mx-auto gap-1 my-2 my-lg-0">
+            <li class="nav-item">
+              <a class="nav-link {% if url_actual == 'inicio' %}activo{% endif %}" href="{% url 'inicio' %}">Inicio</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if url_actual == 'lista_productos' or url_actual == 'detalle_producto' %}activo{% endif %}" href="{% url 'lista_productos' %}">Tienda</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if url_actual == 'lista_servicios' %}activo{% endif %}" href="{% url 'lista_servicios' %}">Servicios</a>
+            </li>
+            {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link {% if url_actual == 'mis_pedidos' or url_actual == 'pedido_detalle' %}activo{% endif %}" href="{% url 'mis_pedidos' %}">Mis pedidos</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if url_actual == 'mis_citas' %}activo{% endif %}" href="{% url 'mis_citas' %}">Mis citas</a>
+            </li>
+            {% endif %}
+            {% if perms.app_catalogo.change_producto %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle link-admin" href="#" role="button" data-bs-toggle="dropdown">
+                <i class="bi bi-sliders me-1"></i>Gestion
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-4 p-2">
+                <li>
+                  <a class="dropdown-item rounded-3 py-2" href="{% url 'admin:index' %}">
+                    <i class="bi bi-speedometer2 me-2 text-success"></i>Panel Admin
+                  </a>
+                </li>
+                <li>
+                  <a class="dropdown-item rounded-3 py-2" href="{% url 'inicializar' %}">
+                    <i class="bi bi-database-add me-2 text-warning"></i>Cargar datos base
+                  </a>
+                </li>
+              </ul>
+            </li>
+            {% endif %}
+          </ul>
+          {% endwith %}
+
+          <div class="d-flex align-items-center gap-2 pb-2 pb-lg-0">
+            {% if user.is_authenticated %}
+            <a class="chip-usuario" href="{% url 'perfil' %}">
+              <span class="avatar-letra">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+              <span>{{ user.first_name|default:user.username }}</span>
             </a>
-          </li>
-          {% if user.is_authenticated %}
-          <li class="nav-item">
-            <a class="nav-link fw-semibold text-white" href="{% url 'perfil' %}">
-              <i class="bi bi-person-circle me-1"></i>{{ user.first_name|default:user.username }}
-            </a>
-          </li>
-          <li class="nav-item">
-            <form method="post" action="{% url 'logout' %}">
+            <form method="post" action="{% url 'logout' %}" class="m-0">
               {% csrf_token %}
-              <button class="btn btn-sm btn-outline-light rounded-pill px-3" type="submit">Salir</button>
+              <button class="btn btn-sm btn-salir" type="submit" title="Cerrar sesion">
+                <i class="bi bi-box-arrow-right"></i>
+              </button>
             </form>
-          </li>
-          {% else %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Ingresar</a></li>
-          <li class="nav-item"><a class="btn btn-sm btn-principal" href="{% url 'registro' %}">Crear cuenta</a></li>
-          {% endif %}
-        </ul>
+            {% else %}
+            <a class="nav-link px-3 fw-semibold" href="{% url 'login' %}">Ingresar</a>
+            <a class="btn btn-principal btn-sm px-3" href="{% url 'registro' %}">Crear cuenta</a>
+            {% endif %}
+          </div>
+        </div>
       </div>
-    </div>
-  </nav>
+    </nav>
+  </header>
 
-  <main class="container my-4 flex-grow-1">
+  <main class="container my-4 my-md-5 flex-grow-1 animar-entrada">
     {% if messages %}
       {% for msg in messages %}
-      <div class="alert alert-{{ msg.tags }} alert-dismissible fade show rounded-4 shadow-sm" role="alert">
-        {{ msg }}
+      <div class="alert alert-{{ msg.tags }} alerta-moderna alert-dismissible fade show mb-4" role="alert">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-info-circle-fill"></i>
+          <span>{{ msg }}</span>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
       {% endfor %}
@@ -78,14 +117,47 @@
     {% block contenido %}{% endblock %}
   </main>
 
-  <footer class="pie-sitio py-4 mt-5">
-    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-heart-pulse-fill text-warning"></i>
-        <strong class="text-white">Patitas del Valle</strong>
-        <span>· Tienda y bienestar para mascotas</span>
+  <footer class="pie-sitio mt-auto pt-5 pb-4">
+    <div class="container">
+      <div class="row g-4 pb-4 border-bottom border-light border-opacity-10">
+        <div class="col-lg-5">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="icono-marca"><i class="bi bi-heart-pulse-fill"></i></span>
+            <span class="logo-marca fs-4">Patitas <span class="marca-acento">del Valle</span></span>
+          </div>
+          <p class="small text-white-50 mb-3 pe-lg-4">
+            Nutricion, accesorios seleccionados y cuidado veterinario con calidez humana para el bienestar integral de tu mascota en Santiago de Cali.
+          </p>
+          <div class="d-flex gap-2">
+            <span class="insignia-footer"><i class="bi bi-shield-check me-1"></i>Compra segura</span>
+            <span class="insignia-footer"><i class="bi bi-geo-alt me-1"></i>Cali, Colombia</span>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h6 class="text-white fw-bold text-uppercase small mb-3">Explorar</h6>
+          <ul class="list-unstyled d-flex flex-column gap-2 small mb-0">
+            <li><a class="link-footer" href="{% url 'inicio' %}">Inicio</a></li>
+            <li><a class="link-footer" href="{% url 'lista_productos' %}">Catalogo de productos</a></li>
+            <li><a class="link-footer" href="{% url 'lista_servicios' %}">Servicios y bienestar</a></li>
+            <li><a class="link-footer" href="{% url 'ver_carrito' %}">Mi carrito</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-4">
+          <h6 class="text-white fw-bold text-uppercase small mb-3">Horario y atencion</h6>
+          <ul class="list-unstyled d-flex flex-column gap-2 small text-white-50 mb-0">
+            <li><i class="bi bi-clock me-2 text-warning"></i>Lunes a sabado: 8:00 a.m. - 5:00 p.m.</li>
+            <li><i class="bi bi-telephone me-2 text-warning"></i>Linea directa: (602) 555 0194</li>
+            <li><i class="bi bi-pin-map me-2 text-warning"></i>Valle del Cauca, Colombia</li>
+          </ul>
+        </div>
       </div>
-      <span>Cali, Valle del Cauca · Lunes a sabado 8:00 a.m. - 5:00 p.m.</span>
+
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-3 small text-white-50 gap-2">
+        <span>© 2026 Patitas del Valle · Todos los derechos reservados</span>
+        <span>Hecho con amor por los animales</span>
+      </div>
     </div>
   </footer>
 
