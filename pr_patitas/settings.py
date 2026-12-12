@@ -113,6 +113,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # En produccion (DEBUG=False) reunimos estaticos en staticfiles y los sirve WhiteNoise
 if not DEBUG:
     STATIC_ROOT = BASE_DIR / 'staticfiles'
+    WHITENOISE_ROOT = MEDIA_ROOT
     STORAGES = {
         'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
         'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
