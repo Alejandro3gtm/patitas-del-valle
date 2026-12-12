@@ -104,14 +104,20 @@ def agendar_cita(request):
 
 @login_required
 def mis_citas(request):
-    citas = Cita.objects.filter(cliente=request.user).select_related("mascota", "servicio")
+    if request.user.is_staff:
+        citas = Cita.objects.all().select_related("cliente", "mascota", "servicio")
+    else:
+        citas = Cita.objects.filter(cliente=request.user).select_related("mascota", "servicio")
     return render(request, "app_agenda/mis_citas.html", {"citas": citas})
 
 
 @login_required
 @require_POST
 def cancelar_cita(request, id):
-    cita = get_object_or_404(Cita, id=id, cliente=request.user)
+    if request.user.is_staff:
+        cita = get_object_or_404(Cita, id=id)
+    else:
+        cita = get_object_or_404(Cita, id=id, cliente=request.user)
     if cita.estado in ("SOLICITADA", "CONFIRMADA"):
         cita.estado = "CANCELADA"
         cita.save(update_fields=["estado"])
