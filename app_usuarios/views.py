@@ -19,32 +19,52 @@ CAMPOS_FORM = ("username", "first_name", "last_name", "email", "telefono", "dire
 def revisar_datos_registro(datos, clave1, clave2):
     lista_errores = []
 
-    if not datos["username"]:
+    # limpia espacios sobrantes dentro y fuera de cada campo
+    usuario_limpio = " ".join(datos["username"].split())
+    nombre_limpio = " ".join(datos["first_name"].split())
+    apellido_limpio = " ".join(datos["last_name"].split())
+    correo_limpio = datos["email"].strip()
+    telefono_limpio = datos["telefono"].strip()
+
+    if not usuario_limpio:
         lista_errores.append("Debes escribir un nombre de usuario")
-    elif len(datos["username"]) > 150:
+    elif len(usuario_limpio) > 150:
         lista_errores.append("El nombre de usuario es muy largo")
-    elif User.objects.filter(username__iexact=datos["username"]).exists():
+    elif User.objects.filter(username__iexact=usuario_limpio).exists():
         lista_errores.append("Ese nombre de usuario ya existe")
 
-    if not datos["first_name"]:
+    if not nombre_limpio:
         lista_errores.append("El nombre es obligatorio")
 
-    correo = datos["email"]
-    if "@" not in correo or "." not in correo.split("@")[-1]:
+    if not apellido_limpio:
+        lista_errores.append("El apellido es obligatorio")
+
+    if not correo_limpio or "@" not in correo_limpio or "." not in correo_limpio.split("@")[-1]:
         lista_errores.append("Ingresa un correo electronico valido")
-    elif User.objects.filter(email__iexact=correo).exists():
+    elif User.objects.filter(email__iexact=correo_limpio).exists():
         lista_errores.append("Ya hay una cuenta registrada con ese correo")
 
-    if datos["telefono"] and not datos["telefono"].isdigit():
+    if telefono_limpio and not telefono_limpio.isdigit():
         lista_errores.append("El telefono solo debe llevar numeros")
 
-    if clave1 != clave2:
+    if not clave1 or not clave2:
+        lista_errores.append("Debes escribir y confirmar tu contrasena")
+    elif clave1 != clave2:
         lista_errores.append("Las contrasenas no coinciden")
     else:
         try:
             validate_password(clave1)
         except ValidationError as err:
             lista_errores.extend(err.messages)
+
+    # guarda los valores ya limpios de vuelta en el diccionario
+    datos["username"] = usuario_limpio
+    datos["first_name"] = nombre_limpio
+    datos["last_name"] = apellido_limpio
+    datos["email"] = correo_limpio
+    datos["telefono"] = telefono_limpio
+    datos["direccion"] = " ".join(datos["direccion"].split())
+    datos["barrio"] = " ".join(datos["barrio"].split())
 
     return lista_errores
 
@@ -136,6 +156,8 @@ def nueva_mascota(request):
 
     if request.method == "POST":
         datos = {campo: request.POST.get(campo, "").strip() for campo in ("nombre", "especie", "raza", "edad_anios")}
+        datos["nombre"] = " ".join(datos["nombre"].split())
+        datos["raza"] = " ".join(datos["raza"].split())
         especies_permitidas = [clave for clave, _ in Mascota.OPCIONES_ESPECIE]
 
         if not datos["nombre"]:
