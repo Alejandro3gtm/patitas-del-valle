@@ -21,7 +21,12 @@ def ver_carrito(request):
 @require_POST
 def agregar_al_carrito(request, id):
     producto = get_object_or_404(Producto, id=id, disponible=True)
-    cantidad = max(1, carrito.convertir_entero(request.POST.get("cantidad"), 1))
+    cantidad = carrito.convertir_entero(request.POST.get("cantidad"), 0)
+
+    if cantidad < 1:
+        messages.error(request, "La cantidad debe ser al menos 1")
+        return redirect("detalle_producto", id=producto.id)
+
     actual = carrito.unidades_producto(request, producto.id)
 
     if actual + cantidad > producto.stock:
@@ -40,9 +45,11 @@ def agregar_al_carrito(request, id):
 @require_POST
 def actualizar_carrito(request, id):
     producto = get_object_or_404(Producto, id=id)
-    cantidad = carrito.convertir_entero(request.POST.get("cantidad"), 1)
+    cantidad = carrito.convertir_entero(request.POST.get("cantidad"), 0)
 
-    if cantidad > producto.stock:
+    if cantidad < 1:
+        messages.error(request, "La cantidad debe ser al menos 1. Para sacar el producto usa Quitar")
+    elif cantidad > producto.stock:
         messages.error(request, f"Solo hay {producto.stock} unidad(es) disponibles de {producto.nombre}")
     else:
         carrito.actualizar_cantidad(request, producto.id, cantidad)
@@ -93,6 +100,16 @@ def confirmar_pedido(request):
                 ids = [int(k) for k in carro_actual]
                 productos_bloqueados = list(Producto.objects.select_for_update().filter(id__in=ids))
 
+                # Nunca crear un pedido vacio ni con cantidades menores a 1
+                if not productos_bloqueados or any(
+                    carro_actual[str(p.id)] < 1 for p in productos_bloqueados
+                ):
+                    messages.warning(request, "Tu carrito esta vacio o tiene cantidades invalidas")
+                    return redirect("ver_carrito")
+
+                # El total se calcula de nuevo con los datos reales de este momento
+                total_real = sum(p.precio * carro_actual[str(p.id)] for p in productos_bloqueados)
+
                 faltantes = [
                     p.nombre for p in productos_bloqueados if carro_actual[str(p.id)] > p.stock
                 ]
@@ -104,7 +121,7 @@ def confirmar_pedido(request):
                         direccion_entrega=direccion,
                         metodo_pago=metodo_pago,
                         notas=notas,
-                        total=total,
+                        total=total_real,
                     )
                     for prod in productos_bloqueados:
                         cant = carro_actual[str(prod.id)]
