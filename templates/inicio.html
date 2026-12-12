@@ -4,64 +4,122 @@
 
 {% block contenido %}
 <section class="hero-tienda mb-5">
-  <div class="row align-items-center">
-    <div class="col-lg-8">
-      <span class="badge bg-light text-dark mb-2">Cali - Valle del Cauca</span>
-      <h1 class="display-6 fw-bold">Todo para el cuidado y bienestar de tu mascota</h1>
-      <p class="mb-4 text-light">Alimentos, accesorios y agenda en linea para peluqueria, veterinaria y paseos</p>
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-7">
+      <span class="insignia-hero mb-3"><i class="bi bi-geo-alt-fill me-1"></i>Cali, Valle del Cauca</span>
+      <h1 class="display-5 fw-bold mb-3">Todo para el cuidado y la felicidad de tu mascota</h1>
+      <p class="lead mb-4 opacity-75">
+        Alimentos seleccionados, accesorios durables y agenda en linea para peluqueria, veterinaria y paseos sin filas.
+      </p>
       <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-principal btn-lg" href="{% url 'lista_productos' %}">Explorar productos</a>
-        <a class="btn btn-outline-light btn-lg" href="{% url 'lista_servicios' %}">Ver servicios</a>
+        <a class="btn btn-principal btn-lg" href="{% url 'lista_productos' %}">
+          <i class="bi bi-shop me-2"></i>Explorar tienda
+        </a>
+        <a class="btn btn-outline-light btn-lg rounded-3" href="{% url 'lista_servicios' %}">
+          <i class="bi bi-calendar2-check me-2"></i>Agendar servicio
+        </a>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="tarjeta-hero-info">
+        <h2 class="h5 fw-bold text-white mb-3">Atencion integral en un solo lugar</h2>
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <i class="bi bi-truck fs-4 text-warning"></i>
+          <div>
+            <strong class="d-block">Entregas rapidas en Cali</strong>
+            <small class="opacity-75">Pago contra entrega o transferencia bancaria</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <i class="bi bi-scissors fs-4 text-warning"></i>
+          <div>
+            <strong class="d-block">Peluqueria y spa sin estres</strong>
+            <small class="opacity-75">Turnos programados para perros y gatos</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-start gap-3">
+          <i class="bi bi-shield-check fs-4 text-warning"></i>
+          <div>
+            <strong class="d-block">Consulta preventiva</strong>
+            <small class="opacity-75">Valoracion general, vacunacion y control</small>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="h5 fw-bold mb-0">Productos destacados</h2>
-  <a class="small text-decoration-none" href="{% url 'lista_productos' %}">Ver todo el catalogo →</a>
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div>
+    <span class="text-uppercase small fw-bold text-muted">Tienda</span>
+    <h2 class="h4 fw-bold mb-0">Productos destacados</h2>
+  </div>
+  <a class="fw-semibold text-decoration-none" style="color: var(--terracota);" href="{% url 'lista_productos' %}">
+    Ver todo el catalogo <i class="bi bi-arrow-right"></i>
+  </a>
 </div>
 
-<div class="row g-3 mb-5">
+<div class="row g-4 mb-5">
   {% for item in destacados %}
   <div class="col-sm-6 col-lg-3">
     <div class="tarjeta-item h-100 d-flex flex-column">
       {% if item.imagen %}
       <img class="foto-catalogo" src="{{ item.imagen.url }}" alt="{{ item.nombre }}">
       {% else %}
-      <div class="placeholder-foto">🐾</div>
+      <div class="placeholder-foto">
+        <i class="bi bi-bag-heart"></i>
+      </div>
       {% endif %}
       <div class="p-3 flex-grow-1">
-        <h3 class="h6 fw-bold mb-1">{{ item.nombre }}</h3>
+        <span class="badge etiqueta-cat mb-2">{{ item.categoria.nombre }}</span>
+        <h3 class="h6 fw-bold mb-2">{{ item.nombre }}</h3>
         <p class="texto-precio mb-0">${{ item.precio|floatformat:0 }}</p>
       </div>
       <div class="px-3 pb-3">
-        <a class="btn btn-sm btn-outline-dark w-100" href="{% url 'detalle_producto' item.id %}">Ver detalle</a>
+        <a class="btn btn-sm btn-outline-dark w-100" href="{% url 'detalle_producto' item.id %}">Ver producto</a>
       </div>
     </div>
   </div>
   {% empty %}
-  <p class="text-muted">Aun no hay productos disponibles</p>
+  <div class="col-12">
+    <div class="alert alert-light border">Aun no hay productos disponibles. Entra como admin y pulsa <strong>Cargar datos</strong>.</div>
+  </div>
   {% endfor %}
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h2 class="h5 fw-bold mb-0">Servicios disponibles</h2>
-  <a class="small text-decoration-none" href="{% url 'lista_servicios' %}">Todos los servicios →</a>
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div>
+    <span class="text-uppercase small fw-bold text-muted">Bienestar</span>
+    <h2 class="h4 fw-bold mb-0">Servicios disponibles</h2>
+  </div>
+  <a class="fw-semibold text-decoration-none" style="color: var(--terracota);" href="{% url 'lista_servicios' %}">
+    Todos los servicios <i class="bi bi-arrow-right"></i>
+  </a>
 </div>
 
-<div class="row g-3">
+<div class="row g-4">
   {% for srv in servicios %}
   <div class="col-md-4">
-    <div class="tarjeta-item h-100 p-3">
-      <span class="badge etiqueta-cat mb-2">{{ srv.get_tipo_display }}</span>
-      <h3 class="h6 fw-bold mb-1">{{ srv.nombre }}</h3>
-      <p class="text-muted small mb-2">{{ srv.descripcion }}</p>
-      <p class="texto-precio mb-0">${{ srv.precio|floatformat:0 }}</p>
+    <div class="tarjeta-item h-100 d-flex flex-column p-4">
+      <div class="flex-grow-1">
+        <span class="badge etiqueta-cat mb-2">{{ srv.get_tipo_display }}</span>
+        <h3 class="h5 fw-bold mb-2">{{ srv.nombre }}</h3>
+        <p class="text-muted small mb-3">{{ srv.descripcion }}</p>
+      </div>
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+        <div>
+          <span class="texto-precio">${{ srv.precio|floatformat:0 }}</span>
+          <small class="text-muted d-block"><i class="bi bi-clock me-1"></i>{{ srv.duracion_minutos }} min</small>
+        </div>
+        <a class="btn btn-sm btn-principal" href="{% url 'agendar_cita' %}?servicio={{ srv.id }}">Reservar</a>
+      </div>
     </div>
   </div>
   {% empty %}
-  <p class="text-muted">Aun no hay servicios registrados</p>
+  <div class="col-12">
+    <div class="alert alert-light border">Aun no hay servicios registrados.</div>
+  </div>
   {% endfor %}
 </div>
 {% endblock %}
