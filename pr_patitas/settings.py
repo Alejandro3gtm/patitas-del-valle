@@ -33,6 +33,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'pr_patitas.middleware.SinCacheSesionMiddleware',
 ]
 
 ROOT_URLCONF = 'pr_patitas.urls'
