@@ -40,9 +40,16 @@ class CarritoTests(BasePedidosTests):
         respuesta = self.client.get(reverse("agregar_al_carrito", args=[self.snack.id]))
         self.assertEqual(respuesta.status_code, 405)
 
-    def test_cantidad_invalida_se_trata_como_uno(self):
-        self.client.post(reverse("agregar_al_carrito", args=[self.snack.id]), {"cantidad": "abc"})
-        self.assertEqual(self.client.session["carrito"], {str(self.snack.id): 1})
+    def test_cantidad_invalida_negativa_o_cero_se_rechaza(self):
+        for cantidad in ("abc", "0", "-1"):
+            self.client.post(reverse("agregar_al_carrito", args=[self.snack.id]), {"cantidad": cantidad})
+        self.assertNotIn("carrito", self.client.session)
+
+    def test_actualizar_con_cantidad_negativa_se_rechaza(self):
+        self.agregar(self.concentrado, 2)
+        self.client.post(reverse("actualizar_carrito", args=[self.concentrado.id]), {"cantidad": -1})
+        self.assertEqual(self.client.session["carrito"], {str(self.concentrado.id): 2})
+
 
     def test_actualizar_y_quitar(self):
         self.agregar(self.concentrado, 1)
@@ -108,6 +115,12 @@ class PedidoTests(BasePedidosTests):
         self.client.force_login(self.usuario)
         self.agregar(self.concentrado, 1)
         respuesta = self.client.post(reverse("confirmar_pedido"), {**self.DATOS_ENTREGA, "direccion_entrega": ""})
+        self.assertContains(respuesta, "Debes ingresar una direccion de entrega")
+        self.assertEqual(Pedido.objects.count(), 0)
+    def test_direccion_solo_espacios_no_crea_pedido(self):
+        self.client.force_login(self.usuario)
+        self.agregar(self.concentrado, 1)
+        respuesta = self.client.post(reverse("confirmar_pedido"), {**self.DATOS_ENTREGA, "direccion_entrega": "     "})
         self.assertContains(respuesta, "Debes ingresar una direccion de entrega")
         self.assertEqual(Pedido.objects.count(), 0)
 

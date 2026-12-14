@@ -1,17 +1,20 @@
 # pruebas automaticas de registro sesion mascotas y roles
 
 from django.contrib.auth.models import Group, User
+from django.core import mail, signing
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import Mascota, Perfil
 from .permisos import GRUPO_ADMIN, GRUPO_CLIENTE, crear_roles, es_administrador
+from .views import SALT_ACTIVACION
 
 DATOS_VALIDOS = {
     "first_name": "Laura",
     "last_name": "Gomez",
     "username": "laura",
     "email": "laura.gomez@gmail.com",
+    "email2": "laura.gomez@gmail.com",
     "telefono": "3124567890",
     "barrio": "San Fernando",
     "direccion": "Calle 5 # 38-20",
@@ -21,14 +24,40 @@ DATOS_VALIDOS = {
 
 
 class RegistroTests(TestCase):
-    def test_registro_valido_crea_usuario_perfil_rol_y_sesion(self):
+    def test_registro_valido_crea_usuario_inactivo_perfil_rol_y_envia_correo(self):
         respuesta = self.client.post(reverse("registro"), DATOS_VALIDOS)
 
-        self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertEqual(respuesta.status_code, 200)
         usuario = User.objects.get(username="laura")
+        self.assertFalse(usuario.is_active)
         self.assertTrue(Perfil.objects.filter(usuario=usuario, barrio="San Fernando").exists())
         self.assertTrue(usuario.groups.filter(name=GRUPO_CLIENTE).exists())
-        self.assertEqual(self.client.get(reverse("perfil")).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        # sin activar la cuenta no se puede entrar a paginas protegidas
+        self.assertEqual(self.client.get(reverse("perfil")).status_code, 302)
+
+    def test_enlace_de_activacion_activa_la_cuenta(self):
+        self.client.post(reverse("registro"), DATOS_VALIDOS)
+        usuario = User.objects.get(username="laura")
+        token = signing.dumps({"uid": usuario.pk}, salt=SALT_ACTIVACION)
+
+        self.client.get(reverse("activar_cuenta", args=[token]))
+
+        usuario.refresh_from_db()
+        self.assertTrue(usuario.is_active)
+
+    def test_correos_distintos_no_crean_usuario(self):
+        datos = {**DATOS_VALIDOS, "email2": "otro@gmail.com"}
+        respuesta = self.client.post(reverse("registro"), datos)
+
+        self.assertContains(respuesta, "Los correos electronicos no coinciden")
+        self.assertFalse(User.objects.filter(username="laura").exists())
+
+    def test_direccion_solo_espacios_es_rechazada(self):
+        respuesta = self.client.post(reverse("registro"), {**DATOS_VALIDOS, "direccion": "      "})
+
+        self.assertContains(respuesta, "La direccion es obligatoria")
+        self.assertFalse(User.objects.filter(username="laura").exists())
 
     def test_contrasenas_distintas_no_crean_usuario(self):
         datos = {**DATOS_VALIDOS, "password2": "otra-clave"}
@@ -46,8 +75,9 @@ class RegistroTests(TestCase):
         self.assertEqual(User.objects.filter(username="laura").count(), 1)
 
     def test_correo_invalido_es_rechazado(self):
-        respuesta = self.client.post(reverse("registro"), {**DATOS_VALIDOS, "email": "sin-arroba"})
-        self.assertContains(respuesta, "Ingresa un correo electronico valido")
+        datos = {**DATOS_VALIDOS, "email": "sin-arroba", "email2": "sin-arroba"}
+        respuesta = self.client.post(reverse("registro"), datos)
+        self.assertContains(respuesta, "Debes ingresar un correo electronico valido")
 
     def test_telefono_con_letras_es_rechazado(self):
         respuesta = self.client.post(reverse("registro"), {**DATOS_VALIDOS, "telefono": "300abc"})

@@ -1,19 +1,31 @@
-# vistas de autenticacion perfil y mascotas
+# vistas de autenticacion activacion por correo perfil y mascotas
 
+import logging
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.core import signing
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.db import transaction
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.html import escape
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .models import Mascota, Perfil
 from .permisos import crear_roles
 
-CAMPOS_FORM = ("username", "first_name", "last_name", "email", "telefono", "direccion", "barrio")
+CAMPOS_FORM = ("username", "first_name", "last_name", "email", "email2", "telefono", "direccion", "barrio")
+SALT_ACTIVACION = "patitas-activar-cuenta"
+
+logger = logging.getLogger(__name__)
 
 
 def revisar_datos_registro(datos, clave1, clave2):
@@ -23,29 +35,60 @@ def revisar_datos_registro(datos, clave1, clave2):
     usuario_limpio = " ".join(datos["username"].split())
     nombre_limpio = " ".join(datos["first_name"].split())
     apellido_limpio = " ".join(datos["last_name"].split())
-    correo_limpio = datos["email"].strip()
-    telefono_limpio = datos["telefono"].strip()
+    correo_limpio = "".join(datos["email"].split()).lower()
+    correo2_limpio = "".join(datos["email2"].split()).lower()
+    telefono_limpio = "".join(datos["telefono"].split())
+    direccion_limpia = " ".join(datos["direccion"].split())
+    barrio_limpio = " ".join(datos["barrio"].split())
 
     if not usuario_limpio:
         lista_errores.append("Debes escribir un nombre de usuario")
-    elif len(usuario_limpio) > 150:
-        lista_errores.append("El nombre de usuario es muy largo")
+    elif len(usuario_limpio) < 3 or len(usuario_limpio) > 150:
+        lista_errores.append("El nombre de usuario debe tener entre 3 y 150 caracteres")
     elif User.objects.filter(username__iexact=usuario_limpio).exists():
         lista_errores.append("Ese nombre de usuario ya existe")
 
     if not nombre_limpio:
         lista_errores.append("El nombre es obligatorio")
+    elif len(nombre_limpio) > 150:
+        lista_errores.append("El nombre es muy largo")
 
     if not apellido_limpio:
         lista_errores.append("El apellido es obligatorio")
+    elif len(apellido_limpio) > 150:
+        lista_errores.append("El apellido es muy largo")
 
-    if not correo_limpio or "@" not in correo_limpio or "." not in correo_limpio.split("@")[-1]:
-        lista_errores.append("Ingresa un correo electronico valido")
+    try:
+        validate_email(correo_limpio)
+        correo_valido = len(correo_limpio) <= 254
+    except ValidationError:
+        correo_valido = False
+
+    if not correo_valido:
+        lista_errores.append("Debes ingresar un correo electronico valido")
+    elif not correo2_limpio:
+        lista_errores.append("Debes confirmar tu correo electronico")
+    elif correo_limpio != correo2_limpio:
+        lista_errores.append("Los correos electronicos no coinciden")
     elif User.objects.filter(email__iexact=correo_limpio).exists():
         lista_errores.append("Ya hay una cuenta registrada con ese correo")
 
-    if telefono_limpio and not telefono_limpio.isdigit():
+    if not telefono_limpio:
+        lista_errores.append("El telefono es obligatorio")
+    elif not telefono_limpio.isdigit():
         lista_errores.append("El telefono solo debe llevar numeros")
+    elif not 7 <= len(telefono_limpio) <= 15:
+        lista_errores.append("El telefono debe tener entre 7 y 15 numeros")
+
+    if not barrio_limpio:
+        lista_errores.append("El barrio es obligatorio")
+    elif len(barrio_limpio) > 80:
+        lista_errores.append("El barrio es muy largo")
+
+    if not direccion_limpia:
+        lista_errores.append("La direccion es obligatoria")
+    elif len(direccion_limpia) < 5 or len(direccion_limpia) > 200:
+        lista_errores.append("La direccion debe tener entre 5 y 200 caracteres")
 
     if not clave1 or not clave2:
         lista_errores.append("Debes escribir y confirmar tu contrasena")
@@ -62,11 +105,36 @@ def revisar_datos_registro(datos, clave1, clave2):
     datos["first_name"] = nombre_limpio
     datos["last_name"] = apellido_limpio
     datos["email"] = correo_limpio
+    datos["email2"] = correo2_limpio
     datos["telefono"] = telefono_limpio
-    datos["direccion"] = " ".join(datos["direccion"].split())
-    datos["barrio"] = " ".join(datos["barrio"].split())
+    datos["direccion"] = direccion_limpia
+    datos["barrio"] = barrio_limpio
 
     return lista_errores
+
+
+def enviar_correo_activacion(request, usuario):
+    # genera un token firmado con el id del usuario
+    token = signing.dumps({"uid": usuario.pk}, salt=SALT_ACTIVACION)
+    ruta_activacion = reverse("activar_cuenta", args=[token])
+    enlace_activacion = request.build_absolute_uri(ruta_activacion)
+
+    asunto = "Activa tu cuenta en Patitas del Valle"
+    cuerpo = (
+        f"Hola {usuario.first_name},\n\n"
+        f"Gracias por registrarte en Patitas del Valle.\n"
+        f"Abre el siguiente enlace para activar tu cuenta (vence en 2 dias):\n"
+        f"{enlace_activacion}\n\n"
+        f"Si no solicitaste este registro, ignora este mensaje."
+    )
+    cuerpo_html = (
+        f"<p>Hola {escape(usuario.first_name)},</p>"
+        f"<p>Gracias por registrarte en Patitas del Valle.</p>"
+        f'<p><a href="{enlace_activacion}">Activar mi cuenta</a> (el enlace vence en 2 dias)</p>'
+        f"<p>Si no solicitaste este registro, ignora este mensaje.</p>"
+    )
+    remitente = getattr(settings, "DEFAULT_FROM_EMAIL", None) or "no-reply@patitasdelvalle.local"
+    send_mail(asunto, cuerpo, remitente, [usuario.email], html_message=cuerpo_html, fail_silently=False)
 
 
 def registro(request):
@@ -77,33 +145,62 @@ def registro(request):
     datos = {}
 
     if request.method == "POST":
-        datos = {campo: request.POST.get(campo, "").strip() for campo in CAMPOS_FORM}
+        datos = {campo: request.POST.get(campo, "") for campo in CAMPOS_FORM}
         clave1 = request.POST.get("password", "")
         clave2 = request.POST.get("password2", "")
         errores = revisar_datos_registro(datos, clave1, clave2)
 
         if not errores:
-            nuevo_usuario = User.objects.create_user(
-                username=datos["username"],
-                email=datos["email"],
-                password=clave1,
-                first_name=datos["first_name"],
-                last_name=datos["last_name"],
-            )
-            Perfil.objects.create(
-                usuario=nuevo_usuario,
-                telefono=datos["telefono"],
-                direccion=datos["direccion"],
-                barrio=datos["barrio"],
-            )
-            rol_cliente, _ = crear_roles()
-            nuevo_usuario.groups.add(rol_cliente)
-
-            login(request, nuevo_usuario)
-            messages.success(request, f"Bienvenido {nuevo_usuario.first_name}, tu cuenta ya quedo lista")
-            return redirect("inicio")
+            try:
+                # si el correo falla, se deshace todo y no queda una cuenta huerfana
+                with transaction.atomic():
+                    nuevo_usuario = User.objects.create_user(
+                        username=datos["username"],
+                        email=datos["email"],
+                        password=clave1,
+                        first_name=datos["first_name"],
+                        last_name=datos["last_name"],
+                        is_active=False,
+                    )
+                    Perfil.objects.create(
+                        usuario=nuevo_usuario,
+                        telefono=datos["telefono"],
+                        direccion=datos["direccion"],
+                        barrio=datos["barrio"],
+                    )
+                    rol_cliente, _ = crear_roles()
+                    nuevo_usuario.groups.add(rol_cliente)
+                    enviar_correo_activacion(request, nuevo_usuario)
+            except Exception:
+                logger.exception("No se pudo completar el registro")
+                errores.append("No pudimos enviar el correo de activacion. Intenta de nuevo en unos minutos")
+            else:
+                messages.info(
+                    request,
+                    f"Te enviamos un enlace de activacion a {nuevo_usuario.email}. Abrelo para activar tu cuenta.",
+                )
+                return render(request, "app_usuarios/activacion_pendiente.html", {"correo": nuevo_usuario.email})
 
     return render(request, "app_usuarios/registro.html", {"errores": errores, "datos": datos})
+
+
+def activar_cuenta(request, token):
+    try:
+        # vence a los 2 dias (172800 segundos)
+        carga = signing.loads(token, salt=SALT_ACTIVACION, max_age=172800)
+        usuario = User.objects.get(pk=carga["uid"])
+    except (signing.BadSignature, User.DoesNotExist, KeyError, TypeError, ValueError):
+        messages.error(request, "El enlace de activacion no es valido o ya expiro.")
+        return redirect("login")
+
+    if usuario.is_active:
+        messages.info(request, "Tu cuenta ya estaba activa. Inicia sesion.")
+        return redirect("login")
+
+    usuario.is_active = True
+    usuario.save(update_fields=["is_active"])
+    messages.success(request, "Tu cuenta ya esta activa. Ahora puedes iniciar sesion.")
+    return redirect("login")
 
 
 def iniciar_sesion(request):
@@ -130,7 +227,13 @@ def iniciar_sesion(request):
             if siguiente and url_segura:
                 return redirect(siguiente)
             return redirect("inicio")
-        aviso_error = "Usuario o contrasena incorrectos"
+
+        # si el usuario existe pero aun no ha activado su correo
+        usuario_inactivo = User.objects.filter(username__iexact=request.POST.get("username", "").strip()).first()
+        if usuario_inactivo and not usuario_inactivo.is_active:
+            aviso_error = "Tu cuenta aun no esta activada. Revisa el enlace enviado a tu correo."
+        else:
+            aviso_error = "Usuario o contrasena incorrectos"
 
     return render(request, "app_usuarios/login.html", {"error": aviso_error, "siguiente": siguiente})
 

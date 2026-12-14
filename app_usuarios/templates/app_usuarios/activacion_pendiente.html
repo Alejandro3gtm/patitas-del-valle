@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Revisa tu correo{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+      <h1 class="h3 mb-3">Revisa tu correo</h1>
+      <p class="mb-2">
+        Te enviamos un enlace de activación a
+        <strong>{{ correo }}</strong>.
+      </p>
+      <p class="text-muted small mb-4">
+        Ábrelo para activar tu cuenta. El enlace vence en 2 días.
+        Si no lo ves en tu bandeja de entrada, revisa la carpeta de spam.
+      </p>
+      <a class="btn btn-success" href="{% url 'login' %}">Ir a iniciar sesión</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

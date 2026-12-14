@@ -29,7 +29,8 @@ if RENDER_EXTERNAL_HOSTNAME:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 3600
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     'app_catalogo',
     'app_pedidos',
     'app_agenda',
+    'anymail',
 ]
 
 MIDDLEWARE = [
@@ -126,3 +128,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'inicio'
 LOGOUT_REDIRECT_URL = 'inicio'
+
+# Correo: en Render gratis el SMTP esta bloqueado, por eso se usa la API web de Brevo
+if os.environ.get("BREVO_API_KEY"):
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {"BREVO_API_KEY": os.environ["BREVO_API_KEY"]}
+else:
+    # en su computador el correo se imprime en la terminal
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "no-reply@patitasdelvalle.local")
