@@ -2,6 +2,7 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,10 +22,10 @@ def ver_carrito(request):
 @require_POST
 def agregar_al_carrito(request, id):
     producto = get_object_or_404(Producto, id=id, disponible=True)
-    cantidad = carrito.convertir_entero(request.POST.get("cantidad"), 0)
+    cantidad = carrito.convertir_entero(request.POST.get("cantidad"))
 
-    if cantidad < 1:
-        messages.error(request, "La cantidad debe ser al menos 1")
+    if cantidad is None or cantidad < 1:
+        messages.error(request, "La cantidad debe ser un numero entero mayor o igual a 1.")
         return redirect("detalle_producto", id=producto.id)
 
     actual = carrito.unidades_producto(request, producto.id)
@@ -33,7 +34,7 @@ def agregar_al_carrito(request, id):
         restante = max(0, producto.stock - actual)
         messages.error(
             request,
-            f"Inventario insuficiente de {producto.nombre}. Solo puedes agregar {restante} unidad(es) mas",
+            f"Inventario insuficiente de {producto.nombre}. Solo puedes agregar {restante} unidad(es) mas.",
         )
         return redirect("detalle_producto", id=producto.id)
 
@@ -45,12 +46,12 @@ def agregar_al_carrito(request, id):
 @require_POST
 def actualizar_carrito(request, id):
     producto = get_object_or_404(Producto, id=id)
-    cantidad = carrito.convertir_entero(request.POST.get("cantidad"), 0)
+    cantidad = carrito.convertir_entero(request.POST.get("cantidad"))
 
-    if cantidad < 1:
-        messages.error(request, "La cantidad debe ser al menos 1. Para sacar el producto usa Quitar")
+    if cantidad is None or cantidad < 1:
+        messages.error(request, "La cantidad debe ser un numero entero mayor o igual a 1. Para sacar el producto usa Eliminar.")
     elif cantidad > producto.stock:
-        messages.error(request, f"Solo hay {producto.stock} unidad(es) disponibles de {producto.nombre}")
+        messages.error(request, f"Solo hay {producto.stock} unidad(es) disponibles de {producto.nombre}.")
     else:
         carrito.actualizar_cantidad(request, producto.id, cantidad)
         messages.info(request, "Cantidad actualizada en el carrito")
@@ -85,9 +86,9 @@ def confirmar_pedido(request):
     errores = []
 
     if request.method == "POST":
-        direccion = request.POST.get("direccion_entrega", "").strip()
+        direccion = " ".join(request.POST.get("direccion_entrega", "").split())
         metodo_pago = request.POST.get("metodo_pago", "CONTRAENTREGA")
-        notas = request.POST.get("notas", "").strip()
+        notas = " ".join(request.POST.get("notas", "").split())
 
         if not direccion:
             errores.append("Debes ingresar una direccion de entrega")
@@ -95,48 +96,52 @@ def confirmar_pedido(request):
             errores.append("Selecciona un metodo de pago valido")
 
         if not errores:
-            with transaction.atomic():
-                carro_actual = carrito.obtener_carrito(request)
-                ids = [int(k) for k in carro_actual]
-                productos_bloqueados = list(Producto.objects.select_for_update().filter(id__in=ids))
+            try:
+                with transaction.atomic():
+                    carro_actual = carrito.obtener_carrito(request)
+                    ids = [int(k) for k in carro_actual]
+                    productos_bloqueados = list(Producto.objects.select_for_update().filter(id__in=ids))
 
-                # Nunca crear un pedido vacio ni con cantidades menores a 1
-                if not productos_bloqueados or any(
-                    carro_actual[str(p.id)] < 1 for p in productos_bloqueados
-                ):
-                    messages.warning(request, "Tu carrito esta vacio o tiene cantidades invalidas")
-                    return redirect("ver_carrito")
+                    # Nunca crear un pedido vacio ni con cantidades menores a 1
+                    if not productos_bloqueados or any(
+                        carro_actual[str(p.id)] < 1 for p in productos_bloqueados
+                    ):
+                        messages.warning(request, "Tu carrito esta vacio o tiene cantidades invalidas")
+                        return redirect("ver_carrito")
 
-                # El total se calcula de nuevo con los datos reales de este momento
-                total_real = sum(p.precio * carro_actual[str(p.id)] for p in productos_bloqueados)
+                    # El total se calcula de nuevo con los datos reales de este momento
+                    total_real = sum(p.precio * carro_actual[str(p.id)] for p in productos_bloqueados)
 
-                faltantes = [
-                    p.nombre for p in productos_bloqueados if carro_actual[str(p.id)] > p.stock
-                ]
-                if faltantes:
-                    errores.append("Ya no hay inventario suficiente para: " + ", ".join(faltantes))
-                else:
-                    nuevo_pedido = Pedido.objects.create(
-                        cliente=request.user,
-                        direccion_entrega=direccion,
-                        metodo_pago=metodo_pago,
-                        notas=notas,
-                        total=total_real,
-                    )
-                    for prod in productos_bloqueados:
-                        cant = carro_actual[str(prod.id)]
-                        DetallePedido.objects.create(
-                            pedido=nuevo_pedido,
-                            producto=prod,
-                            nombre_producto=prod.nombre,
-                            precio_unitario=prod.precio,
-                            cantidad=cant,
+                    faltantes = [
+                        p.nombre for p in productos_bloqueados if carro_actual[str(p.id)] > p.stock
+                    ]
+                    if faltantes:
+                        errores.append("Ya no hay inventario suficiente para: " + ", ".join(faltantes))
+                    else:
+                        nuevo_pedido = Pedido.objects.create(
+                            cliente=request.user,
+                            direccion_entrega=direccion,
+                            metodo_pago=metodo_pago,
+                            notas=notas,
+                            total=total_real,
                         )
-                        Producto.objects.filter(id=prod.id).update(stock=F("stock") - cant)
+                        for prod in productos_bloqueados:
+                            cant = carro_actual[str(prod.id)]
+                            DetallePedido.objects.create(
+                                pedido=nuevo_pedido,
+                                producto=prod,
+                                nombre_producto=prod.nombre,
+                                precio_unitario=prod.precio,
+                                cantidad=cant,
+                            )
+                            Producto.objects.filter(id=prod.id).update(stock=F("stock") - cant)
 
-                    carrito.limpiar_carrito(request)
-                    messages.success(request, f"Pedido #{nuevo_pedido.id} registrado correctamente")
-                    return redirect("detalle_pedido", id=nuevo_pedido.id)
+                        carrito.limpiar_carrito(request)
+                        messages.success(request, f"Pedido #{nuevo_pedido.id} registrado correctamente")
+                        return redirect("detalle_pedido", id=nuevo_pedido.id)
+            except ValidationError as err:
+                for lista_msgs in err.message_dict.values():
+                    errores.extend(lista_msgs)
 
     contexto = {
         "items": items,

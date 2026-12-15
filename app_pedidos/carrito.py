@@ -19,7 +19,9 @@ def unidades_producto(request, producto_id):
     return obtener_carrito(request).get(str(producto_id), 0)
 
 
-def sumar_producto(request, producto_id, cantidad=1):
+def sumar_producto(request, producto_id, cantidad):
+    if not isinstance(cantidad, int) or cantidad < 1:
+        raise ValueError("La cantidad a agregar debe ser un entero mayor o igual a 1")
     carrito = obtener_carrito(request)
     clave = str(producto_id)
     carrito[clave] = carrito.get(clave, 0) + cantidad
@@ -27,17 +29,19 @@ def sumar_producto(request, producto_id, cantidad=1):
 
 
 def actualizar_cantidad(request, producto_id, cantidad):
+    if not isinstance(cantidad, int) or cantidad < 1:
+        raise ValueError("La cantidad debe ser un entero mayor o igual a 1")
     carrito = obtener_carrito(request)
     clave = str(producto_id)
-    if cantidad <= 0:
-        carrito.pop(clave, None)
-    else:
-        carrito[clave] = cantidad
+    carrito[clave] = cantidad
     guardar_carrito(request, carrito)
 
 
 def eliminar_producto(request, producto_id):
-    actualizar_cantidad(request, producto_id, 0)
+    carrito = obtener_carrito(request)
+    clave = str(producto_id)
+    carrito.pop(clave, None)
+    guardar_carrito(request, carrito)
 
 
 def limpiar_carrito(request):
@@ -58,14 +62,22 @@ def construir_resumen(request):
     total_general = Decimal("0")
     for prod in productos:
         cant = carrito[str(prod.id)]
+        if cant < 1:
+            continue
         subtotal = prod.precio * cant
         lineas.append({"producto": prod, "cantidad": cant, "subtotal": subtotal})
         total_general += subtotal
     return lineas, total_general
 
 
-def convertir_entero(dato, por_defecto=1):
+def convertir_entero(dato):
+    # devuelve None si viene vacio, con espacios, decimales o texto
+    if dato is None:
+        return None
+    texto = str(dato).strip()
+    if not texto:
+        return None
     try:
-        return int(dato)
-    except (TypeError, ValueError):
-        return por_defecto
+        return int(texto)
+    except ValueError:
+        return None
