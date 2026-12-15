@@ -16,11 +16,23 @@ from .models import DetallePedido, Pedido
 
 def ver_carrito(request):
     items, citas_items, total = carrito.construir_resumen(request)
-    return render(request, "app_pedidos/carrito.html", {
-        "items": items,
-        "citas_items": citas_items,
-        "total": total,
-    })
+    return render(
+        request,
+        "app_pedidos/carrito.html",
+        {
+            "items": items,
+            "citas_items": citas_items,
+            "total": total,
+        },
+    )
+
+
+@login_required
+@require_POST
+def quitar_cita_carrito(request, cita_id):
+    carrito.quitar_cita_del_carrito(request, cita_id)
+    messages.info(request, "La cita se quito del carrito.")
+    return redirect("ver_carrito")
 
 
 @require_POST
@@ -53,7 +65,10 @@ def actualizar_carrito(request, id):
     cantidad = carrito.convertir_entero(request.POST.get("cantidad"))
 
     if cantidad is None or cantidad < 1:
-        messages.error(request, "La cantidad debe ser un numero entero mayor o igual a 1. Para sacar el producto usa Eliminar.")
+        messages.error(
+            request,
+            "La cantidad debe ser un numero entero mayor o igual a 1. Para sacar el producto usa Eliminar.",
+        )
     elif cantidad > producto.stock:
         messages.error(request, f"Solo hay {producto.stock} unidad(es) disponibles de {producto.nombre}.")
     else:
@@ -78,10 +93,16 @@ def vaciar_carrito(request):
 
 @login_required
 def confirmar_pedido(request):
-    items, _, total = carrito.construir_resumen(request)
-    if not items:
+    items, citas_items, total = carrito.construir_resumen(request)
+    if not items and not citas_items:
         messages.warning(request, "Tu carrito esta vacio")
         return redirect("lista_productos")
+    if not items and citas_items:
+        messages.info(
+            request,
+            "Solo tienes citas agendadas en el carrito. Revisa tus citas en la agenda o agrega productos para confirmar un pedido.",
+        )
+        return redirect("ver_carrito")
 
     perfil_usuario, _ = Perfil.objects.get_or_create(usuario=request.user)
     direccion = perfil_usuario.direccion
@@ -96,6 +117,11 @@ def confirmar_pedido(request):
 
         if not direccion:
             errores.append("Debes ingresar una direccion de entrega")
+        elif len(direccion) < 5 or len(direccion) > 200:
+            errores.append("La direccion debe tener entre 5 y 200 caracteres")
+        elif not (any(c.isalpha() for c in direccion) and any(c.isdigit() for c in direccion)):
+            errores.append("Ingresa una direccion valida con letras y numeros (ej. Calle 5 # 10-20)")
+
         if metodo_pago not in dict(Pedido.OPCIONES_PAGO):
             errores.append("Selecciona un metodo de pago valido")
 
@@ -149,6 +175,7 @@ def confirmar_pedido(request):
 
     contexto = {
         "items": items,
+        "citas_items": citas_items,
         "total": total,
         "direccion": direccion,
         "metodo_pago": metodo_pago,

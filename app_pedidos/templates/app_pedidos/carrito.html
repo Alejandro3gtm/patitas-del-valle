@@ -57,6 +57,7 @@
             <th>Servicio y mascota</th>
             <th>Fecha y hora</th>
             <th class="text-end">Valor</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -68,6 +69,12 @@
             </td>
             <td>{{ cita.fecha_hora_texto }}</td>
             <td class="text-end fw-semibold">${{ cita.precio|floatformat:0 }}</td>
+            <td class="text-end">
+              <form method="post" action="{% url 'quitar_cita_carrito' cita.cita_id %}">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit">Quitar</button>
+              </form>
+            </td>
           </tr>
           {% endfor %}
         </tbody>

@@ -254,8 +254,52 @@ def cerrar_sesion(request):
 @login_required
 def perfil(request):
     perfil_usuario, _ = Perfil.objects.get_or_create(usuario=request.user)
+    errores = []
+
+    if request.method == "POST":
+        telefono_limpio = "".join(request.POST.get("telefono", "").split())
+        barrio_crudo = request.POST.get("barrio", "")
+        barrio_limpio = " ".join(barrio_crudo.split())
+        direccion_limpia = " ".join(request.POST.get("direccion", "").split())
+
+        if not telefono_limpio:
+            errores.append("El telefono es obligatorio")
+        elif not telefono_limpio.isdigit() or not (7 <= len(telefono_limpio) <= 15):
+            errores.append("Ingresa un telefono valido de 7 a 15 digitos")
+
+        if barrio_crudo and not barrio_limpio:
+            errores.append("El barrio no puede contener solo espacios en blanco")
+        elif barrio_limpio and len(barrio_limpio) > 80:
+            errores.append("El barrio es muy largo (maximo 80 caracteres)")
+        elif barrio_limpio and not any(c.isalnum() for c in barrio_limpio):
+            errores.append("Ingresa un barrio valido")
+
+        if not direccion_limpia:
+            errores.append("La direccion de entrega es obligatoria")
+        elif len(direccion_limpia) < 5 or len(direccion_limpia) > 200:
+            errores.append("La direccion debe tener entre 5 y 200 caracteres")
+        elif not (any(c.isalpha() for c in direccion_limpia) and any(c.isdigit() for c in direccion_limpia)):
+            lista_msg = "Ingresa una direccion valida con letras y numeros (ej. Calle 5 # 10-20)"
+            errores.append(lista_msg)
+
+        if not errores:
+            perfil_usuario.telefono = telefono_limpio
+            perfil_usuario.barrio = barrio_limpio
+            perfil_usuario.direccion = direccion_limpia
+            perfil_usuario.save()
+            messages.success(request, "Perfil actualizado correctamente.")
+            return redirect("perfil")
+
     mis_mascotas = Mascota.objects.filter(propietario=request.user)
-    return render(request, "app_usuarios/perfil.html", {"perfil": perfil_usuario, "mascotas": mis_mascotas})
+    return render(
+        request,
+        "app_usuarios/perfil.html",
+        {
+            "perfil": perfil_usuario,
+            "mascotas": mis_mascotas,
+            "errores": errores,
+        },
+    )
 
 
 @login_required
