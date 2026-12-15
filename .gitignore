@@ -13,3 +13,6 @@ Thumbs.db
 revision_despliegue.csv
 verificacion_sitio.csv
 resultados.xml
+.coverage
+htmlcov/
+*.egg-info/
