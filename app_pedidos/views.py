@@ -15,8 +15,12 @@ from .models import DetallePedido, Pedido
 
 
 def ver_carrito(request):
-    items, total = carrito.construir_resumen(request)
-    return render(request, "app_pedidos/carrito.html", {"items": items, "total": total})
+    items, citas_items, total = carrito.construir_resumen(request)
+    return render(request, "app_pedidos/carrito.html", {
+        "items": items,
+        "citas_items": citas_items,
+        "total": total,
+    })
 
 
 @require_POST
@@ -74,7 +78,7 @@ def vaciar_carrito(request):
 
 @login_required
 def confirmar_pedido(request):
-    items, total = carrito.construir_resumen(request)
+    items, _, total = carrito.construir_resumen(request)
     if not items:
         messages.warning(request, "Tu carrito esta vacio")
         return redirect("lista_productos")

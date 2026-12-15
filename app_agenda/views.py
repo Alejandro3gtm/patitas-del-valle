@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from app_catalogo.models import Servicio
+from app_pedidos import carrito
 from app_usuarios.models import Mascota
 from .models import Cita
 
@@ -83,15 +84,16 @@ def agendar_cita(request):
         errores, mascota, servicio, fecha_hora = revisar_cita(request.user, datos)
 
         if not errores:
-            Cita.objects.create(
+            nueva_cita = Cita.objects.create(
                 cliente=request.user,
                 mascota=mascota,
                 servicio=servicio,
                 fecha_hora=fecha_hora,
                 observaciones=datos["observaciones"],
             )
-            messages.success(request, f"Cita agendada para {mascota.nombre}")
-            return redirect("mis_citas")
+            carrito.agregar_cita_al_carrito(request, nueva_cita)
+            messages.success(request, f"Cita agendada para {mascota.nombre} y agregada al carrito")
+            return redirect("ver_carrito")
 
     contexto = {
         "mascotas": mascotas,
@@ -121,6 +123,7 @@ def cancelar_cita(request, id):
     if cita.estado in ("SOLICITADA", "CONFIRMADA"):
         cita.estado = "CANCELADA"
         cita.save(update_fields=["estado"])
+        carrito.quitar_cita_del_carrito(request, cita.id)
         messages.info(request, "La cita fue cancelada")
     else:
         messages.error(request, "Esta cita ya no se puede cancelar")
