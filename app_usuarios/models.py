@@ -5,6 +5,18 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 
+def validar_direccion_entrega(direccion):
+    texto = " ".join((direccion or "").split())
+    if not texto:
+        return
+    if len(texto) < 5 or len(texto) > 200:
+        raise ValidationError("La direccion debe tener entre 5 y 200 caracteres.")
+    tiene_letra = any(c.isalpha() for c in texto)
+    tiene_numero = any(c.isdigit() for c in texto)
+    if not (tiene_letra and tiene_numero):
+        raise ValidationError("Ingresa una direccion valida con letras y numeros (ej. Calle 5 # 10-20).")
+
+
 class Perfil(models.Model):
     usuario = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -25,8 +37,15 @@ class Perfil(models.Model):
         if telefono_limpio and not telefono_limpio.isdigit():
             raise ValidationError({"telefono": "El telefono solo debe llevar numeros."})
 
+        direccion_limpia = " ".join((self.direccion or "").split())
+        if direccion_limpia:
+            try:
+                validar_direccion_entrega(direccion_limpia)
+            except ValidationError as err:
+                raise ValidationError({"direccion": err.messages})
+
         self.telefono = telefono_limpio
-        self.direccion = " ".join((self.direccion or "").split())
+        self.direccion = direccion_limpia
         self.barrio = " ".join((self.barrio or "").split())
 
     def save(self, *args, **kwargs):

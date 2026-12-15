@@ -80,15 +80,15 @@ def revisar_datos_registro(datos, clave1, clave2):
     elif not 7 <= len(telefono_limpio) <= 15:
         lista_errores.append("El telefono debe tener entre 7 y 15 numeros")
 
-    if not barrio_limpio:
-        lista_errores.append("El barrio es obligatorio")
-    elif len(barrio_limpio) > 80:
-        lista_errores.append("El barrio es muy largo")
+    if len(barrio_limpio) > 80:
+        lista_errores.append("El barrio es muy largo (maximo 80 caracteres)")
 
     if not direccion_limpia:
-        lista_errores.append("La direccion es obligatoria")
+        lista_errores.append("La direccion de entrega es obligatoria")
     elif len(direccion_limpia) < 5 or len(direccion_limpia) > 200:
         lista_errores.append("La direccion debe tener entre 5 y 200 caracteres")
+    elif not (any(c.isalpha() for c in direccion_limpia) and any(c.isdigit() for c in direccion_limpia)):
+        lista_errores.append("Ingresa una direccion valida con letras y numeros (ej. Calle 5 # 10-20)")
 
     if not clave1 or not clave2:
         lista_errores.append("Debes escribir y confirmar tu contrasena")
