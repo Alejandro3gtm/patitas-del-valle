@@ -39,7 +39,8 @@ def revisar_datos_registro(datos, clave1, clave2):
     correo2_limpio = "".join(datos["email2"].split()).lower()
     telefono_limpio = "".join(datos["telefono"].split())
     direccion_limpia = " ".join(datos["direccion"].split())
-    barrio_limpio = " ".join(datos["barrio"].split())
+    barrio_crudo = datos.get("barrio", "")
+    barrio_limpio = " ".join(barrio_crudo.split())
 
     if not usuario_limpio:
         lista_errores.append("Debes escribir un nombre de usuario")
@@ -80,8 +81,13 @@ def revisar_datos_registro(datos, clave1, clave2):
     elif not 7 <= len(telefono_limpio) <= 15:
         lista_errores.append("El telefono debe tener entre 7 y 15 numeros")
 
-    if len(barrio_limpio) > 80:
-        lista_errores.append("El barrio es muy largo (maximo 80 caracteres)")
+    if barrio_crudo and not barrio_limpio:
+        lista_errores.append("El barrio no puede contener solo espacios en blanco")
+    elif barrio_limpio:
+        if len(barrio_limpio) > 80:
+            lista_errores.append("El barrio es muy largo (maximo 80 caracteres)")
+        elif not any(c.isalnum() for c in barrio_limpio):
+            lista_errores.append("Ingresa un barrio valido")
 
     if not direccion_limpia:
         lista_errores.append("La direccion de entrega es obligatoria")
