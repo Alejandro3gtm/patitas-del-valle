@@ -38,7 +38,7 @@ class AgendaTests(TestCase):
         }
 
         primera = self.client.post(reverse("agendar_cita"), datos_cita)
-        self.assertRedirects(primera, reverse("mis_citas"))
+        self.assertRedirects(primera, reverse("ver_carrito"))
         self.assertEqual(Cita.objects.count(), 1)
 
         segunda = self.client.post(reverse("agendar_cita"), datos_cita)

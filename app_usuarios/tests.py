@@ -56,7 +56,7 @@ class RegistroTests(TestCase):
     def test_direccion_solo_espacios_es_rechazada(self):
         respuesta = self.client.post(reverse("registro"), {**DATOS_VALIDOS, "direccion": "      "})
 
-        self.assertContains(respuesta, "La direccion es obligatoria")
+        self.assertContains(respuesta, "La direccion de entrega es obligatoria")
         self.assertFalse(User.objects.filter(username="laura").exists())
 
     def test_contrasenas_distintas_no_crean_usuario(self):
