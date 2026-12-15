@@ -1,6 +1,7 @@
 # modelos de perfil y mascota del cliente
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -17,6 +18,20 @@ class Perfil(models.Model):
     class Meta:
         verbose_name = "perfil"
         verbose_name_plural = "perfiles"
+
+    def clean(self):
+        super().clean()
+        telefono_limpio = "".join((self.telefono or "").split())
+        if telefono_limpio and not telefono_limpio.isdigit():
+            raise ValidationError({"telefono": "El telefono solo debe llevar numeros."})
+
+        self.telefono = telefono_limpio
+        self.direccion = " ".join((self.direccion or "").split())
+        self.barrio = " ".join((self.barrio or "").split())
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Perfil de {self.usuario.username}"
@@ -41,6 +56,24 @@ class Mascota(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+
+    def clean(self):
+        super().clean()
+        nombre_limpio = " ".join((self.nombre or "").split())
+        raza_limpia = " ".join((self.raza or "").split())
+
+        if not nombre_limpio:
+            raise ValidationError({"nombre": "Debes escribir el nombre de la mascota."})
+
+        if self.edad_anios is not None and (self.edad_anios < 0 or self.edad_anios > 40):
+            raise ValidationError({"edad_anios": "La edad debe ser un numero entre 0 y 40."})
+
+        self.nombre = nombre_limpio
+        self.raza = raza_limpia
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.nombre} ({self.get_especie_display()})"
